@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>com.ting.alfred</string>
+	<key>category</key>
+	<string>Productivity</string>
+	<key>connections</key>
+	<dict>
+		<key>AE5022FC-27EF-42FE-985A-DB4B33B8F353</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>8166E6E5-213F-4EDD-865D-F2FF8C216B1F</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+				<key>sourceoutputuid</key>
+				<string>C92252EF-A419-46E6-A2F0-92CCA74121DB</string>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>8286C900-79BE-4543-ABF7-B518533C6C76</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>25F3B6D7-EF38-4352-B86A-21495E8FE779</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>AE5022FC-27EF-42FE-985A-DB4B33B8F353</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+	</dict>
+	<key>createdby</key>
+	<string>Ting Shen</string>
+	<key>description</key>
+	<string>Find and fill verification codes from SMS and Gmail</string>
+	<key>disabled</key>
+	<false/>
+	<key>name</key>
+	<string>Verification Code Auto Fill</string>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>autopaste</key>
+				<true/>
+				<key>clipboardtext</key>
+				<string>{query}</string>
+				<key>ignoredynamicplaceholders</key>
+				<false/>
+				<key>transient</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.output.clipboard</string>
+			<key>uid</key>
+			<string>8286C900-79BE-4543-ABF7-B518533C6C76</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<true/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>2</integer>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>keyword</key>
+				<string>vc || vc_gmail</string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>1</integer>
+				<key>runningsubtext</key>
+				<string>Checking for verification codes…</string>
+				<key>script</key>
+				<string>exec /usr/bin/osascript -l JavaScript "./workflow.js" codes</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>subtext</key>
+				<string></string>
+				<key>title</key>
+				<string>Verification Code Auto Fill</string>
+				<key>type</key>
+				<integer>0</integer>
+				<key>withspace</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>25F3B6D7-EF38-4352-B86A-21495E8FE779</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.conditional</string>
+			<key>uid</key>
+			<string>AE5022FC-27EF-42FE-985A-DB4B33B8F353</string>
+			<key>version</key>
+			<integer>1</integer>
+			<key>config</key>
+			<dict>
+				<key>conditions</key>
+				<array>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:vc_action}</string>
+						<key>matchcasesensitive</key>
+						<true/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>manage_gmail</string>
+						<key>outputlabel</key>
+						<string>Gmail setup</string>
+						<key>uid</key>
+						<string>C92252EF-A419-46E6-A2F0-92CCA74121DB</string>
+					</dict>
+				</array>
+				<key>elselabel</key>
+				<string>Fill code</string>
+				<key>hideelse</key>
+				<false/>
+			</dict>
+		</dict>
+		<dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>8166E6E5-213F-4EDD-865D-F2FF8C216B1F</string>
+			<key>version</key>
+			<integer>2</integer>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>script</key>
+				<string>exec /usr/bin/osascript -l JavaScript "./workflow.js" setup</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>0</integer>
+			</dict>
+		</dict>
+	</array>
+	<key>readme</key>
+	<string># Verification Code Auto Fill
+
+## Usage
+
+- `vc` lists recent verification codes. Press Return to fill the selected code.
+- `vc_gmail` adds Gmail accounts or renews an existing account's authorization. Once connected, `vc` checks each authorized Gmail inbox alongside SMS and identifies the mailbox on Gmail results. SMS works without Gmail setup.
+
+For Gmail, the workflow looks for verification language before comparing nearby numbers. It skips dates, labeled order and tracking numbers, and messages with equally likely codes.
+
+## Optional Gmail setup
+
+1. Install the `gog` CLI using `brew install gogcli`.
+2. Run `vc_gmail` in Alfred and enter the Gmail address. If you need an OAuth client, choose **Open Google Cloud** and create a Personal mode project signed in as that Gmail account. Select **Desktop app**, download the OAuth client JSON, and [enable Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in that project.
+3. Run `vc_gmail` again, enter the address, and choose its downloaded JSON. Approve Gmail read-only access in the browser.
+4. To add another mailbox, run `vc_gmail` and select **Add a Gmail account…**. Each mailbox needs its own OAuth client when using Google Personal mode.
+
+If access expires for an account, select that address in `vc_gmail` to reauthorize it. Other inboxes and SMS remain available.
+
+## Optional Gmail custom rules
+
+In Alfred Preferences, open **Workflows → Verification Code Auto Fill → Configure Workflow…** and find **Gmail Custom Rules**. Leave it blank to use the built-in detector.
+
+Enter one rule per line in the form `sender@example.com subject|body regex`. For example:
+
+```text
+codes@example.com body Reference PIN:\s*([A-Z0-9]{6})
+login@example.net subject ^Access token:\s*([0-9]{6})$
+```
+
+- Use the sender's full email address. Choose `subject` or `body`, then enter a JavaScript regex without enclosing slashes. The first capture group is the code. Matching is case-sensitive, and line anchors apply to each line.
+- One distinct custom match takes priority over the built-in detector. With zero matches, the built-in detector runs. With multiple distinct matches across applicable rules, that email is skipped.
+- Blank lines are ignored. Invalid lines are skipped and listed in Alfred's results. Rules apply to recent Gmail messages only.
+
+## Requirements
+
+### 1. Install SQLite
+
+This workflow requires SQLite, a lightweight database engine, to be installed on your MacOS system.
+
+#### Installation Steps for MacOS:
+
+- SQLite usually comes pre-installed on MacOS.
+- To check if SQLite is installed, open the Terminal and type `sqlite3 --version`.
+- If it's not installed or you need to update it, you can use Homebrew:
+  - Install Homebrew by running `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"` in the Terminal.
+  - Then, install SQLite by running `brew install sqlite`.
+
+### 2. Allowing Full Disk Access for Alfred
+
+In MacOS, it is necessary to give Full Disk Access to Alfred to enable it to interact seamlessly with system files and other applications.
+
+#### Steps to Allow Full Disk Access for Alfred:
+
+1. Open "System Preferences" on your Mac.
+2. Go to "Security &amp; Privacy".
+3. Select the "Privacy" tab.
+4. Scroll down and select "Full Disk Access" from the sidebar.
+5. Click the lock icon at the bottom left to make changes (you might need to enter your administrator password).
+6. Click the '+' button and navigate to Alfred in your Applications folder.
+7. Select Alfred and ensure that the checkbox next to it is checked.
+8. Close System Preferences and restart Alfred for the changes to take effect.</string>
+	<key>uidata</key>
+	<dict>
+		<key>8286C900-79BE-4543-ABF7-B518533C6C76</key>
+		<dict>
+			<key>xpos</key>
+			<real>530.0</real>
+			<key>ypos</key>
+			<real>185.0</real>
+		</dict>
+		<key>AE5022FC-27EF-42FE-985A-DB4B33B8F353</key>
+		<dict>
+			<key>xpos</key>
+			<real>315.0</real>
+			<key>ypos</key>
+			<real>185.0</real>
+		</dict>
+		<key>8166E6E5-213F-4EDD-865D-F2FF8C216B1F</key>
+		<dict>
+			<key>xpos</key>
+			<real>530.0</real>
+			<key>ypos</key>
+			<real>310.0</real>
+		</dict>
+		<key>25F3B6D7-EF38-4352-B86A-21495E8FE779</key>
+		<dict>
+			<key>xpos</key>
+			<real>120.0</real>
+			<key>ypos</key>
+			<real>185.0</real>
+		</dict>
+	</dict>
+	<key>userconfigurationconfig</key>
+	<array>
+		<dict>
+			<key>type</key>
+			<string>textarea</string>
+			<key>variable</key>
+			<string>gmail_custom_rules</string>
+			<key>label</key>
+			<string>Gmail Custom Rules</string>
+			<key>description</key>
+			<string>Optional. One rule per line: sender@example.com subject or body, then a JavaScript regex. Capture the code in the first group. Leave blank to use built-in detection.</string>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<false/>
+				<key>verticalsize</key>
+				<integer>100</integer>
+			</dict>
+		</dict>
+	</array>
+	<key>variablesdontexport</key>
+	<array/>
+	<key>version</key>
+	<string>1.4.0</string>
+	<key>webaddress</key>
+	<string></string>
+</dict>
+</plist>

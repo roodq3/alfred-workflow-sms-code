@@ -1,11 +1,35 @@
+# Verification Code Auto Fill
+
 ## Usage
-Autofill SMS Verification Code via `sms` keyword
 
-![sms](https://github.com/roodq3/alfred-workflow-sms-code/assets/2068890/2b2b712d-cff1-4d25-ac8e-6d322acceafe)
+- `vc` lists recent verification codes. Press Return to fill the selected code.
+- `vc_gmail` adds Gmail accounts or renews an existing account's authorization. Once connected, `vc` checks each authorized Gmail inbox alongside SMS and identifies the mailbox on Gmail results. SMS works without Gmail setup.
 
-![sms_code](https://github.com/roodq3/alfred-workflow-sms-code/assets/2068890/2c503c7c-959a-4e69-a149-c97420ec16ff)
+For Gmail, the workflow looks for verification language before comparing nearby numbers. It skips dates, labeled order and tracking numbers, and messages with equally likely codes.
 
-* <kbd>↩</kbd>: Fill.
+## Optional Gmail setup
+
+1. Install the `gog` CLI using `brew install gogcli`.
+2. Run `vc_gmail` in Alfred and enter the Gmail address. If you need an OAuth client, choose **Open Google Cloud** and create a Personal mode project signed in as that Gmail account. Select **Desktop app**, download the OAuth client JSON, and [enable Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in that project.
+3. Run `vc_gmail` again, enter the address, and choose its downloaded JSON. Approve Gmail read-only access in the browser.
+4. To add another mailbox, run `vc_gmail` and select **Add a Gmail account…**. Each mailbox needs its own OAuth client when using Google Personal mode.
+
+If access expires for an account, select that address in `vc_gmail` to reauthorize it. Other inboxes and SMS remain available.
+
+## Optional Gmail custom rules
+
+In Alfred Preferences, open **Workflows → Verification Code Auto Fill → Configure Workflow…** and find **Gmail Custom Rules**. Leave it blank to use the built-in detector.
+
+Enter one rule per line in the form `sender@example.com subject|body regex`. For example:
+
+```text
+codes@example.com body Reference PIN:\s*([A-Z0-9]{6})
+login@example.net subject ^Access token:\s*([0-9]{6})$
+```
+
+- Use the sender's full email address. Choose `subject` or `body`, then enter a JavaScript regex without enclosing slashes. The first capture group is the code. Matching is case-sensitive, and line anchors apply to each line.
+- One distinct custom match takes priority over the built-in detector. With zero matches, the built-in detector runs. With multiple distinct matches across applicable rules, that email is skipped.
+- Blank lines are ignored. Invalid lines are skipped and listed in Alfred's results. Rules apply to recent Gmail messages only.
 
 ## Requirements
 
@@ -35,3 +59,11 @@ In MacOS, it is necessary to give Full Disk Access to Alfred to enable it to int
 6. Click the '+' button and navigate to Alfred in your Applications folder.
 7. Select Alfred and ensure that the checkbox next to it is checked.
 8. Close System Preferences and restart Alfred for the changes to take effect.
+
+## Repackage
+
+Update the importable archive after editing the files in `workflow/`.
+
+```sh
+zip -j 'Verification Code Auto Fill.alfredworkflow' workflow/info.plist workflow/workflow.js
+```
