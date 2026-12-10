@@ -3,35 +3,35 @@
 ## Usage
 
 - `vc` lists recent verification codes. Press Return to fill the selected code.
-- `vc_gmail` adds Gmail accounts or renews an existing account's authorization. Once connected, `vc` checks each authorized Gmail inbox alongside SMS and identifies the mailbox on Gmail results. SMS works without Gmail setup.
+- `vc_gmail` opens the Gmail Settings window in Alfred 6. Use its **Gmail Accounts** and **Extraction Rules** pages to manage Gmail. Once connected, `vc` checks each authorized inbox alongside SMS and identifies the mailbox on Gmail results. SMS works without Gmail setup.
 
 For Gmail, the workflow looks for verification language before comparing nearby numbers. It skips dates, labeled order and tracking numbers, and messages with equally likely codes.
 
 ## Optional Gmail setup
 
 1. Install the `gog` CLI using `brew install gogcli`.
-2. Run `vc_gmail` in Alfred and enter the Gmail address. If you need an OAuth client, choose **Open Google Cloud** and create a Personal mode project signed in as that Gmail account. Select **Desktop app**, download the OAuth client JSON, and [enable Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in that project.
-3. Run `vc_gmail` again, enter the address, and choose its downloaded JSON. Approve Gmail read-only access in the browser.
-4. To add another mailbox, run `vc_gmail` and select **Add a Gmail account…**. Each mailbox needs its own OAuth client when using Google Personal mode.
+2. Run `vc_gmail` and press Return. On **Gmail Accounts**, select **Add a Gmail account…** and enter the address.
+3. If you need an OAuth client, choose **Open Google Cloud** and create a Personal mode project signed in as that Gmail account. Select **Desktop app**, download the OAuth client JSON, and [enable Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in that project.
+4. Back in Gmail Settings, choose **Choose OAuth JSON…**, select the downloaded file, and click **Authorize Gmail**. Approve Gmail read-only access in the browser. Each mailbox needs its own OAuth client when using Google Personal mode.
 
-If access expires for an account, select that address in `vc_gmail` to reauthorize it. Other inboxes and SMS remain available.
+To renew access, select the existing address and click **Authorize Gmail**. Existing accounts and their authorizations are reused after upgrading.
 
 ## Optional Gmail custom rules
 
-In Alfred Preferences, open **Workflows → Verification Code Auto Fill → Configure Workflow…** and find **Gmail Custom Rules**. Leave it blank to use the built-in detector.
+Open `vc_gmail` → **Extraction Rules**. Select **New rule…** or an existing rule, enter the sender's full email address, choose **Subject** or **Body**, and enter a JavaScript regex. For example, for `codes@example.com`, choose **Body** and use:
 
-Enter one rule per line in the form `sender@example.com subject|body regex`. For example:
-
-```text
-codes@example.com body Reference PIN:\s*([A-Z0-9]{6})
-login@example.net subject ^Access token:\s*([0-9]{6})$
+```regex
+Reference PIN:\s*([A-Z0-9]{6})
 ```
 
-- Use the sender's full email address. Choose `subject` or `body`, then enter a JavaScript regex without enclosing slashes. The first capture group is the code. Matching is case-sensitive, and line anchors apply to each line.
+- Use the first capture group for the code. Matching is case-sensitive, and line anchors apply to each line. Enter the regex without enclosing slashes.
+- Paste a sample subject or body into **Sample text** and click **Test Rule**. The test uses the current expression and other saved rules for that sender and field. It reports one captured code, no match, or multiple distinct matches. Click **Save Rule** to apply changes.
 - One distinct custom match takes priority over the built-in detector. With zero matches, the built-in detector runs. With multiple distinct matches across applicable rules, that email is skipped.
-- Blank lines are ignored. Invalid lines are skipped and listed in Alfred's results. Rules apply to recent Gmail messages only.
+- Rules apply to recent Gmail messages only. Rules saved in the previous **Configure Workflow** field are imported the first time you open Gmail Settings.
 
 ## Requirements
+
+The Gmail Settings window requires Alfred 6. Gmail access uses `gog`.
 
 ### 1. Install SQLite
 
@@ -66,4 +66,5 @@ Update the importable archive after editing the files in `workflow/`.
 
 ```sh
 zip -j 'Verification Code Auto Fill.alfredworkflow' workflow/info.plist workflow/workflow.js
+(cd workflow && zip -r '../Verification Code Auto Fill.alfredworkflow' settings.alfredui)
 ```

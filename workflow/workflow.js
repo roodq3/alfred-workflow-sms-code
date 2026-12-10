@@ -13,10 +13,20 @@ const home = env('HOME');
 const dataDirectory = env('alfred_workflow_data') ||
     home + '/Library/Application Support/Alfred/Workflow Data/com.ting.alfred';
 const accountsFile = dataDirectory + '/gmail-accounts.json';
+const rulesFile = dataDirectory + '/gmail-rules.txt';
 
 function readFile(path) {
     const data = $.NSData.dataWithContentsOfFile(path);
     return data.isNil() ? '' : text(data) || '';
+}
+
+function writeSettings(path, value) {
+    const ready = files.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(
+        dataDirectory, true, $({ NSFilePosixPermissions: 448 }), null
+    );
+    if (!ready || !$(value).writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, null)) {
+        throw Error('Alfred could not save the settings.');
+    }
 }
 
 function validAccount(account) {
@@ -222,29 +232,37 @@ function gmailCode(subject, body) {
     return bestCodes.length === 1 ? bestCodes[0][0] : '';
 }
 
+function gmailRulesText() {
+    return files.fileExistsAtPath(rulesFile) ? readFile(rulesFile) : (env('gmail_custom_rules') || '');
+}
+
+function gmailRuleParts(line) {
+    const parts = line.trim().match(/^([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)[ \t]+(subject|body)[ \t]+(.+)$/i);
+    return parts ? { sender: parts[1].toLowerCase(), field: parts[2].toLowerCase(), source: parts[3] } : null;
+}
+
+function gmailRulePattern(source) {
+    const pattern = new RegExp(source, 'gm');
+    // The empty alternative reveals the number of captures without needing a sample.
+    if (new RegExp('(?:' + source + ')|', 'm').exec('').length < 2) throw Error('Add a capture group for the code.');
+    return pattern;
+}
+
 function readGmailRules(value) {
     const bySender = new Map();
     const invalid = [];
     const lines = (value || '').split(/\r?\n/);
     for (const [index, line] of lines.entries()) {
         if (!line.trim()) continue;
-        const parts = line.trim().match(/^([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)[ \t]+(subject|body)[ \t]+(.+)$/i);
-        if (!parts) {
+        const rule = gmailRuleParts(line);
+        if (!rule) {
             invalid.push(index + 1);
             continue;
         }
-        const sender = parts[1].toLowerCase();
-        const field = parts[2].toLowerCase();
-        const source = parts[3];
         try {
-            const pattern = new RegExp(source, 'gm');
-            // The empty alternative reveals the number of captures without needing a sample.
-            if (new RegExp('(?:' + source + ')|', 'm').exec('').length < 2) {
-                invalid.push(index + 1);
-                continue;
-            }
-            if (!bySender.has(sender)) bySender.set(sender, []);
-            bySender.get(sender).push({ field: field, pattern: pattern });
+            const pattern = gmailRulePattern(rule.source);
+            if (!bySender.has(rule.sender)) bySender.set(rule.sender, []);
+            bySender.get(rule.sender).push({ field: rule.field, pattern: pattern });
         } catch (_) {
             invalid.push(index + 1);
         }
@@ -275,11 +293,11 @@ function codes() {
     const gog = accounts.length ? gogPath() : '';
     const candidates = [];
     const notices = [];
-    const rules = readGmailRules(env('gmail_custom_rules'));
+    const rules = readGmailRules(gmailRulesText());
     if (rules.invalid.length) {
         notices.push({
             title: 'Invalid Gmail custom rules',
-            subtitle: 'Check lines ' + rules.invalid.join(', ') + ' in Configure Workflow',
+            subtitle: 'Check lines ' + rules.invalid.join(', ') + ' under Extraction Rules in vc_gmail',
             valid: false
         });
     }
@@ -352,92 +370,153 @@ function codes() {
     return JSON.stringify(output);
 }
 
-function setup() {
-    const app = Application.currentApplication();
-    app.includeStandardAdditions = true;
+function authorizeGmail(address, credentials) {
     const gog = gogPath();
-    if (!gog) {
-        app.displayAlert('Install gog first', { message: 'Run brew install gogcli, then use vc_gmail again.' });
-        return;
+    if (!gog) throw Error('Install gog first with brew install gogcli.');
+    const account = address.trim().toLowerCase();
+    if (!validAccount(account)) throw Error('Enter a complete Gmail address.');
+    const existing = readAccounts().find(function (entry) { return entry.account === account; });
+    const client = existing ? existing.client : clientFor(account);
+    const clients = jsonRows(start(gog, ['--no-input', '--json', 'auth', 'credentials', 'list']), 'clients');
+    const savedClient = clients.some(function (entry) { return entry.client === client; });
+    if (!existing || !savedClient) {
+        if (!credentials) throw Error('Choose the Desktop OAuth JSON for this Gmail account.');
+        const result = finish(start(gog, ['--client', client, 'auth', 'credentials', credentials]));
+        if (!result.ok) throw Error('The OAuth JSON could not be imported. Choose the Desktop app client JSON from Google Cloud.');
     }
+    const authorization = finish(start(gog, [
+        '--client', client, 'auth', 'add', account, '--services', 'gmail',
+        '--gmail-scope', 'readonly', '--force-consent', '--no-include-granted-scopes'
+    ], 300));
+    if (!authorization.ok) throw Error('Google authorization did not finish. Sign in with the account that created the OAuth client.');
+    const updated = readAccounts().filter(function (entry) { return entry.account !== account; });
+    updated.push({ account: account, client: client });
+    writeSettings(accountsFile, JSON.stringify(updated));
+    return account;
+}
+
+function accountFields(selected) {
+    const accounts = readAccounts();
+    const items = [{ text: 'Add a Gmail account…', value: 'new' }].concat(accounts.map(function (entry) {
+        return { text: entry.account, value: entry.account };
+    }));
+    return {
+        account_picker: { items: items, selected: selected },
+        account_email: { text: selected === 'new' ? '' : selected },
+        credential_name: { text: 'Choose the OAuth JSON for a new account.' }
+    };
+}
+
+function ruleFields(lines, selected) {
+    const items = [{ text: 'New rule…', value: 'new' }];
+    for (const [index, line] of lines.entries()) {
+        if (!line.trim()) continue;
+        const rule = gmailRuleParts(line);
+        const title = rule ? rule.sender + ' · ' + rule.field + ' · ' + rule.source : 'Invalid rule on line ' + (index + 1);
+        items.push({ text: title, value: String(index) });
+    }
+    const raw = lines[Number(selected)] || '';
+    const rule = gmailRuleParts(raw);
+    return {
+        rule_picker: { items: items, selected: selected },
+        rule_sender: { text: rule ? rule.sender : '' },
+        rule_field: { selected: rule ? rule.field : 'body' },
+        rule_pattern: { text: rule ? rule.source : raw },
+        rule_sample: { text: '' },
+        delete_rule: { enabled: selected !== 'new' },
+        rule_status: { text: '' }
+    };
+}
+
+function saveOrTestRule(args, lines) {
+    const [operation, selected, sender, field, source, sample] = args;
+    const line = sender.trim() + ' ' + field + ' ' + source.trim();
+    if (/[\r\n]/.test(line)) throw Error('Put the expression on one line.');
+    const rule = gmailRuleParts(line);
+    if (!rule) throw Error('Enter a sender email, choose Subject or Body, and enter a regular expression.');
+    gmailRulePattern(rule.source);
+    const index = selected === 'new' ? lines.length : Number(selected);
+    if (selected !== 'new' && !lines[index]) throw Error('Select a saved rule first.');
+    lines[index] = line;
+    if (operation === 'save-rule') {
+        writeSettings(rulesFile, lines.join('\n'));
+        const fields = ruleFields(lines, String(index));
+        delete fields.rule_sample;
+        fields.rule_status.text = 'Rule saved.';
+        return fields;
+    }
+    const rules = readGmailRules(lines.join('\n'));
+    const message = { from: rule.sender, [rule.field]: sample || '' };
+    const result = customGmailCode(message, rules.bySender);
+    let status = 'No match. In Gmail, built-in detection would run.';
+    if (result === '') status = 'Multiple different codes matched. This email would be skipped.';
+    if (result) status = 'Captured code: ' + result;
+    return { rule_status: { text: status } };
+}
+
+function gmailSettings(args) {
+    const [operation, selected, credentials] = args;
+    const lines = gmailRulesText().split(/\r?\n/).filter(function (line) { return line.trim(); });
+    let fields;
+    let variables;
     try {
-        const accounts = readAccounts();
-        const add = 'Add a Gmail account…';
-        let account;
-        if (accounts.length) {
-            const choice = app.chooseFromList([add].concat(accounts.map(function (entry) {
-                return entry.account;
-            })), {
-                withTitle: 'Gmail accounts',
-                withPrompt: 'Add an account or choose an existing account to reauthorize.',
-                defaultItems: [add]
-            });
-            if (!choice) return;
-            account = choice[0];
+        switch (operation) {
+        case 'load': {
+            const first = readAccounts()[0];
+            fields = Object.assign(accountFields(first ? first.account : 'new'), ruleFields(lines, 'new'));
+            break;
         }
-        if (!account || account === add) {
-            const reply = app.displayDialog('Enter the Gmail address you want Alfred to check.', {
-                withTitle: 'Add Gmail account',
-                defaultAnswer: '',
-                buttons: ['Cancel', 'Continue'],
-                cancelButton: 'Cancel',
-                defaultButton: 'Continue'
-            });
-            account = reply.textReturned.trim().toLowerCase();
+        case 'select-account':
+            fields = accountFields(selected || 'new');
+            fields.account_status = { text: '' };
+            variables = { oauth_json: '' };
+            break;
+        case 'selected-json':
+            fields = { credential_name: { text: selected.split('/').pop() || 'No JSON selected.' } };
+            break;
+        case 'authorize': {
+            const account = authorizeGmail(selected, credentials);
+            fields = accountFields(account);
+            fields.account_status = { text: 'Gmail connected.' };
+            variables = { oauth_json: '' };
+            break;
         }
-        if (!validAccount(account)) {
-            throw Error('Enter a complete Gmail address, then run vc_gmail again.');
+        case 'select-rule':
+            fields = ruleFields(lines, selected || 'new');
+            break;
+        case 'delete-rule':
+            if (selected === 'new' || !lines[Number(selected)]) throw Error('Select a saved rule first.');
+            lines.splice(Number(selected), 1);
+            writeSettings(rulesFile, lines.join('\n'));
+            fields = ruleFields(lines, 'new');
+            fields.rule_status.text = 'Rule deleted.';
+            break;
+        case 'save-rule':
+        case 'test-rule':
+            fields = saveOrTestRule(args, lines);
+            break;
+        default:
+            throw Error('Unknown Gmail settings action.');
         }
-        const existing = accounts.find(function (entry) { return entry.account === account; });
-        const client = existing ? existing.client : clientFor(account);
-        const clients = jsonRows(start(gog, ['--no-input', '--json', 'auth', 'credentials', 'list']), 'clients');
-        if (!existing || !clients.some(function (entry) { return entry.client === client; })) {
-            const choice = app.displayDialog('Choose the Desktop OAuth JSON for ' + account +
-                '. In Google Personal mode, each Gmail account uses its own OAuth client.', {
-                withTitle: 'Set up Gmail',
-                buttons: ['Cancel', 'Open Google Cloud', 'Choose JSON'],
-                cancelButton: 'Cancel',
-                defaultButton: 'Choose JSON'
-            });
-            if (choice.buttonReturned === 'Open Google Cloud') {
-                finish(start('/usr/bin/open', ['https://console.cloud.google.com/auth/overview/personal']));
-                return;
-            }
-            const credentials = app.chooseFile({ withPrompt: 'Choose the downloaded Desktop OAuth client JSON' });
-            const result = finish(start(gog, ['--client', client, 'auth', 'credentials', String(credentials)]));
-            if (!result.ok) throw Error('The OAuth JSON could not be imported. Choose the Desktop app client JSON from Google Cloud.');
-        }
-        const authorization = finish(start(gog, [
-            '--client', client, 'auth', 'add', account, '--services', 'gmail',
-            '--gmail-scope', 'readonly', '--force-consent', '--no-include-granted-scopes'
-        ], 300));
-        if (!authorization.ok) {
-            throw Error('Google authorization did not finish. Run vc_gmail to try again with the account that created the OAuth client.');
-        }
-        const folderReady = files.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(
-            dataDirectory, true, $({ NSFilePosixPermissions: 448 }), null
-        );
-        const updated = readAccounts().filter(function (entry) { return entry.account !== account; });
-        updated.push({ account: account, client: client });
-        const saved = folderReady && $(JSON.stringify(updated)).writeToFileAtomicallyEncodingError(
-            accountsFile, true, $.NSUTF8StringEncoding, null
-        );
-        if (!saved) throw Error('The Gmail account could not be saved in the Alfred workflow data folder.');
-        app.displayAlert('Gmail connected', { message: account + ' · Use sms to check verification codes.' });
     } catch (error) {
-        if (error.errorNumber !== -128) {
-            app.displayAlert('Gmail setup incomplete', { message: error.message });
-        }
+        fields = { [operation === 'authorize' ? 'account_status' : 'rule_status']: { text: error.message } };
     }
+    if (operation === 'authorize') fields.authorize_button = { enabled: true };
+    return JSON.stringify({ variables: variables, update: { ids: fields } });
 }
 
 function run(args) {
-    if (args[0] === 'setup') return setup();
+    if (args[0] === 'settings') return gmailSettings(args.slice(1));
+    if (args[0] === 'prepare-settings') {
+        const legacy = env('gmail_custom_rules');
+        if (legacy && !files.fileExistsAtPath(rulesFile)) writeSettings(rulesFile, legacy);
+        return '';
+    }
     if (env('alfred_workflow_keyword') === 'vc_gmail') {
         return JSON.stringify({
             items: [{
-                title: 'Manage Gmail Accounts',
-                subtitle: 'Add a Gmail account or renew read-only access',
+                title: 'Gmail Settings',
+                subtitle: 'Manage accounts and test extraction rules',
                 arg: 'manage_gmail',
                 variables: { vc_action: 'manage_gmail' }
             }]

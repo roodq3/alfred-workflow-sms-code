@@ -1,0 +1,623 @@
+{
+  "bundleid": "com.ting.alfred.gmail-settings",
+  "variables": {
+    "oauth_json": ""
+  },
+  "window": {
+    "id": "gmail_settings_window",
+    "title": "Verification Code Auto Fill · Gmail Settings",
+    "size": {
+      "width": 640,
+      "height": 570
+    },
+    "root": {
+      "type": "view",
+      "layout": "border",
+      "events": [
+        {
+          "triggers": "preload",
+          "action": {
+            "type": "script",
+            "src": "scripts/settings",
+            "args": [
+              "load"
+            ]
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "shortcut": "⎋",
+          "action": {
+            "type": "function",
+            "src": "gmail_settings_window",
+            "args": "close"
+          }
+        }
+      ],
+      "components": [
+        {
+          "type": "view",
+          "layout": "inline",
+          "direction": "horizontal",
+          "padding": 12,
+          "spacing": 8,
+          "components": [
+            {
+              "id": "accounts_tab",
+              "type": "button",
+              "text": "Gmail Accounts",
+              "constraints": {
+                "size": {
+                  "height": 40
+                }
+              },
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "json",
+                    "src": {
+                      "update": {
+                        "ids": {
+                          "accounts_page": {
+                            "hidden": false
+                          },
+                          "rules_page": {
+                            "hidden": true
+                          },
+                          "accounts_tab": {
+                            "enabled": false
+                          },
+                          "rules_tab": {
+                            "enabled": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "enabled": false
+            },
+            {
+              "id": "rules_tab",
+              "type": "button",
+              "text": "Extraction Rules",
+              "constraints": {
+                "size": {
+                  "height": 40
+                }
+              },
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "json",
+                    "src": {
+                      "update": {
+                        "ids": {
+                          "accounts_page": {
+                            "hidden": true
+                          },
+                          "rules_page": {
+                            "hidden": false
+                          },
+                          "accounts_tab": {
+                            "enabled": true
+                          },
+                          "rules_tab": {
+                            "enabled": false
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "constraints": {
+            "region": "top"
+          }
+        },
+        {
+          "type": "view",
+          "layout": "stack",
+          "constraints": {
+            "region": "centre"
+          },
+          "components": [
+            {
+              "type": "view",
+              "layout": "inline",
+              "direction": "vertical",
+              "padding": 20,
+              "spacing": 10,
+              "components": [
+                {
+                  "type": "label",
+                  "text": "Gmail accounts",
+                  "font": {
+                    "size": 18,
+                    "weight": "semibold"
+                  }
+                },
+                {
+                  "type": "label",
+                  "text": "Select an existing account to reconnect, or add another inbox."
+                },
+                {
+                  "id": "account_picker",
+                  "type": "picker",
+                  "accessibility": {
+                    "label": "Gmail account"
+                  },
+                  "items": [
+                    {
+                      "text": "Add a Gmail account…",
+                      "value": "new"
+                    }
+                  ],
+                  "selected": "new",
+                  "constraints": {
+                    "size": {
+                      "height": 34
+                    }
+                  },
+                  "events": [
+                    {
+                      "triggers": "changed",
+                      "action": {
+                        "type": "script",
+                        "src": "scripts/settings",
+                        "args": [
+                          "select-account",
+                          "{value:account_picker.selected.value}"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "label",
+                  "text": "Email address",
+                  "font": {
+                    "size": 12
+                  },
+                  "colour": "secondaryLabelColor"
+                },
+                {
+                  "id": "account_email",
+                  "type": "textfield",
+                  "accessibility": {
+                    "label": "Gmail email address"
+                  },
+                  "placeholder": "you@gmail.com",
+                  "constraints": {
+                    "size": {
+                      "height": 34
+                    }
+                  }
+                },
+                {
+                  "type": "view",
+                  "layout": "inline",
+                  "direction": "horizontal",
+                  "padding": 0,
+                  "spacing": 12,
+                  "components": [
+                    {
+                      "id": "choose_json",
+                      "type": "button",
+                      "text": "Choose OAuth JSON…",
+                      "constraints": {
+                        "size": {
+                          "height": 40
+                        }
+                      },
+                      "events": [
+                        {
+                          "triggers": "actioned",
+                          "action": {
+                            "type": "json",
+                            "src": {
+                              "opendialog": {
+                                "filetypes": [
+                                  "public.json"
+                                ],
+                                "folder": "~/Downloads",
+                                "prompt": "Choose JSON",
+                                "message": "Choose the Desktop OAuth client JSON for this Gmail account.",
+                                "setvariable": "oauth_json",
+                                "action": {
+                                  "type": "script",
+                                  "src": "scripts/settings",
+                                  "args": [
+                                    "selected-json",
+                                    "{var:oauth_json}"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "google_cloud",
+                      "type": "button",
+                      "text": "Open Google Cloud",
+                      "constraints": {
+                        "size": {
+                          "height": 40
+                        }
+                      },
+                      "events": [
+                        {
+                          "triggers": "actioned",
+                          "action": {
+                            "type": "json",
+                            "src": {
+                              "open": {
+                                "type": "url",
+                                "src": "https://console.cloud.google.com/auth/overview/personal"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "label",
+                  "text": "Choose the OAuth JSON for a new account.",
+                  "id": "credential_name",
+                  "font": {
+                    "size": 12
+                  },
+                  "colour": "secondaryLabelColor"
+                },
+                {
+                  "type": "view",
+                  "layout": "inline",
+                  "direction": "horizontal",
+                  "padding": 0,
+                  "spacing": 12,
+                  "components": [
+                    {
+                      "id": "authorize_button",
+                      "type": "button",
+                      "text": "Authorize Gmail",
+                      "constraints": {
+                        "size": {
+                          "height": 40
+                        }
+                      },
+                      "events": [
+                        {
+                          "triggers": "actioned",
+                          "action": [
+                            {
+                              "type": "json",
+                              "src": {
+                                "update": {
+                                  "ids": {
+                                    "authorize_button": {
+                                      "enabled": false
+                                    },
+                                    "account_status": {
+                                      "text": "Complete authorization in your browser…"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "type": "script",
+                              "src": "scripts/settings",
+                              "args": [
+                                "authorize",
+                                "{value:account_email.text}",
+                                "{var:oauth_json}"
+                              ],
+                              "async": true
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "label",
+                  "text": "",
+                  "id": "account_status"
+                }
+              ],
+              "id": "accounts_page",
+              "constraints": {
+                "position": "top",
+                "stretch": "horizontal"
+              }
+            },
+            {
+              "type": "view",
+              "layout": "inline",
+              "direction": "vertical",
+              "padding": 20,
+              "spacing": 9,
+              "components": [
+                {
+                  "type": "label",
+                  "text": "Extraction rules",
+                  "font": {
+                    "size": 18,
+                    "weight": "semibold"
+                  }
+                },
+                {
+                  "id": "rule_picker",
+                  "type": "picker",
+                  "accessibility": {
+                    "label": "Extraction rule"
+                  },
+                  "items": [
+                    {
+                      "text": "New rule…",
+                      "value": "new"
+                    }
+                  ],
+                  "selected": "new",
+                  "constraints": {
+                    "size": {
+                      "height": 34
+                    }
+                  },
+                  "events": [
+                    {
+                      "triggers": "changed",
+                      "action": {
+                        "type": "script",
+                        "src": "scripts/settings",
+                        "args": [
+                          "select-rule",
+                          "{value:rule_picker.selected.value}"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "label",
+                  "text": "Sender",
+                  "font": {
+                    "size": 12
+                  },
+                  "colour": "secondaryLabelColor"
+                },
+                {
+                  "id": "rule_sender",
+                  "type": "textfield",
+                  "accessibility": {
+                    "label": "Sender email address"
+                  },
+                  "placeholder": "codes@example.com",
+                  "constraints": {
+                    "size": {
+                      "height": 34
+                    }
+                  }
+                },
+                {
+                  "type": "view",
+                  "layout": "inline",
+                  "direction": "horizontal",
+                  "padding": 0,
+                  "spacing": 8,
+                  "components": [
+                    {
+                      "type": "label",
+                      "text": "Match in",
+                      "font": {
+                        "size": 12
+                      },
+                      "colour": "secondaryLabelColor"
+                    },
+                    {
+                      "id": "rule_field",
+                      "type": "picker",
+                      "accessibility": {
+                        "label": "Match in"
+                      },
+                      "items": [
+                        {
+                          "text": "Body",
+                          "value": "body"
+                        },
+                        {
+                          "text": "Subject",
+                          "value": "subject"
+                        }
+                      ],
+                      "selected": "body",
+                      "constraints": {
+                        "size": {
+                          "height": 34
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "label",
+                  "text": "Regular expression",
+                  "font": {
+                    "size": 12
+                  },
+                  "colour": "secondaryLabelColor"
+                },
+                {
+                  "id": "rule_pattern",
+                  "type": "textfield",
+                  "accessibility": {
+                    "label": "Regular expression"
+                  },
+                  "placeholder": "Reference PIN:\\s*([A-Z0-9]{6})",
+                  "constraints": {
+                    "size": {
+                      "height": 34
+                    }
+                  },
+                  "font": {
+                    "monospaced": true,
+                    "size": 13
+                  }
+                },
+                {
+                  "type": "label",
+                  "text": "Put the code in the first capture group.",
+                  "font": {
+                    "size": 12
+                  },
+                  "colour": "secondaryLabelColor"
+                },
+                {
+                  "type": "label",
+                  "text": "Sample text",
+                  "font": {
+                    "size": 12
+                  },
+                  "colour": "secondaryLabelColor"
+                },
+                {
+                  "id": "rule_sample",
+                  "type": "textarea",
+                  "accessibility": {
+                    "label": "Sample text"
+                  },
+                  "text": "",
+                  "editable": true,
+                  "bordertype": "bezel",
+                  "disableallsubstitutions": true,
+                  "textinsets": {
+                    "horizontal": 8,
+                    "vertical": 8
+                  },
+                  "constraints": {
+                    "size": {
+                      "height": 88
+                    }
+                  }
+                },
+                {
+                  "type": "view",
+                  "layout": "inline",
+                  "direction": "horizontal",
+                  "padding": 0,
+                  "spacing": 12,
+                  "components": [
+                    {
+                      "id": "test_rule",
+                      "type": "button",
+                      "text": "Test Rule",
+                      "constraints": {
+                        "size": {
+                          "height": 40
+                        }
+                      },
+                      "events": [
+                        {
+                          "triggers": "actioned",
+                          "action": {
+                            "type": "script",
+                            "src": "scripts/settings",
+                            "args": [
+                              "test-rule",
+                              "{value:rule_picker.selected.value}",
+                              "{value:rule_sender.text}",
+                              "{value:rule_field.selected.value}",
+                              "{value:rule_pattern.text}",
+                              "{value:rule_sample.text}"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "save_rule",
+                      "type": "button",
+                      "text": "Save Rule",
+                      "constraints": {
+                        "size": {
+                          "height": 40
+                        }
+                      },
+                      "events": [
+                        {
+                          "triggers": "actioned",
+                          "action": {
+                            "type": "script",
+                            "src": "scripts/settings",
+                            "args": [
+                              "save-rule",
+                              "{value:rule_picker.selected.value}",
+                              "{value:rule_sender.text}",
+                              "{value:rule_field.selected.value}",
+                              "{value:rule_pattern.text}"
+                            ]
+                          }
+                        }
+                      ],
+                      "shortcut": "⌘S"
+                    },
+                    {
+                      "id": "delete_rule",
+                      "type": "button",
+                      "text": "Delete Rule",
+                      "constraints": {
+                        "size": {
+                          "height": 40
+                        }
+                      },
+                      "events": [
+                        {
+                          "triggers": "actioned",
+                          "action": {
+                            "type": "script",
+                            "src": "scripts/settings",
+                            "args": [
+                              "delete-rule",
+                              "{value:rule_picker.selected.value}"
+                            ]
+                          },
+                          "confirm": {
+                            "message": "Delete this extraction rule?",
+                            "confirmbuttontext": "Delete Rule"
+                          }
+                        }
+                      ],
+                      "enabled": false
+                    }
+                  ]
+                },
+                {
+                  "type": "label",
+                  "text": "",
+                  "id": "rule_status"
+                }
+              ],
+              "id": "rules_page",
+              "hidden": true,
+              "constraints": {
+                "position": "top",
+                "stretch": "horizontal"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
